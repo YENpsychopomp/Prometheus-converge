@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "converge-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/demo.js"],
+      "port": 9095
+    }
+  ]
+}

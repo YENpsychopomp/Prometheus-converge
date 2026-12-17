@@ -1,0 +1,21 @@
+{
+  "name": "prometheus-converge",
+  "version": "1.0.0",
+  "description": "One URL for many Prometheus servers: a fan-out query gateway with a web console.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "converge": "src/server.js"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "demo": "node tools/demo.js",
+    "fake": "node tools/fake-prom.js",
+    "test": "node --test test/"
+  }
+}
