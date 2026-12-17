@@ -629,6 +629,9 @@ details[open] > .checks-head::after { transform: rotate(-135deg); }
 .code-block pre { margin: 0; padding: 16px 18px; border-radius: var(--r-m); background: var(--paper); border: 1px solid var(--line-2); font: 12.5px/1.65 var(--mono); overflow-x: auto; color: var(--ink); }
 .code-block .icon-btn { position: absolute; top: 8px; right: 8px; background: var(--surface); }
 .settings-form { display: grid; gap: 22px; }
+.ai-preview { margin-top: 18px; }
+.ai-preview summary { cursor: pointer; color: var(--ink-2); font-size: var(--t-sm); font-weight: 560; margin-bottom: 10px; }
+.ai-preview pre { max-height: 420px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .toggle-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
 .toggle-row .field-label { display: block; }
 .toggle-row p { color: var(--ink-3); font-size: var(--t-sm); margin-top: 2px; max-width: 52ch; }

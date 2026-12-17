@@ -42,6 +42,16 @@ docker build -t prometheus-converge .
 docker run -d -p 9095:9095 -v converge-data:/data -e CONVERGE_ADMIN_TOKEN=換成你的權杖 prometheus-converge
 ```
 
+### 放在既有網站的子路徑（nginx）
+
+主控台與 API 都使用相對路徑，可以放在例如 `https://example.com/converge/` 底下。nginx 必須去掉 `/converge` 前綴再轉給 Converge（`proxy_pass http://127.0.0.1:9095/;` 結尾的 `/` 不能省略），並把 `/converge` 轉址到 `/converge/`。完整範例見 [deploy/nginx-subpath.conf](deploy/nginx-subpath.conf)。
+
+此時 Grafana 的資料來源網址填 `https://example.com/converge`。
+
+## 給 AI 的查詢說明
+
+主控台「接入與設定」頁的「給 AI 的查詢說明」會依目前設定產生一份 Markdown：統一入口網址、端點與群組標籤、可用的 API、如何只查部分端點、撰寫查詢的限制、回應格式、curl 範例，並可附上指標名稱清單。按「複製說明」後貼給 ChatGPT、Claude 等 AI 助理，它就能直接幫你寫出可用的查詢。內容不含端點的實際網址與密碼。
+
 ## 接到 Grafana
 
 1. Grafana → Connections → Data sources → Add data source → Prometheus

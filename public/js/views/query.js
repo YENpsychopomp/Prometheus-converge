@@ -61,8 +61,8 @@ export function mount(el, { store, params }) {
   // Suggestions are fetched once through the unified API itself.
   let sugg = null;
   const getSuggestions = () => (sugg ||= Promise.all([
-    fetch('/api/v1/label/__name__/values').then((r) => r.json()).then((j) => j.data || []).catch(() => []),
-    fetch('/api/v1/labels').then((r) => r.json()).then((j) => j.data || []).catch(() => []),
+    fetch('api/v1/label/__name__/values').then((r) => r.json()).then((j) => j.data || []).catch(() => []),
+    fetch('api/v1/labels').then((r) => r.json()).then((j) => j.data || []).catch(() => []),
   ]).then(([metrics, labels]) => ({ metrics, labels, sourceValues: enabledEps().map((e) => e.name) })));
 
   getSuggestions(); // warm up so the first keystroke already has suggestions
@@ -162,7 +162,7 @@ export function mount(el, { store, params }) {
     if (!state.result) results.innerHTML = `<div class="panel" style="margin-top:24px;padding:24px"><div class="skeleton" style="height:340px"></div></div>`;
     const t0 = performance.now();
     try {
-      const res = await fetch(state.mode === 'range' ? '/api/v1/query_range' : '/api/v1/query', { method: 'POST', body, headers, signal: ac.signal });
+      const res = await fetch(state.mode === 'range' ? 'api/v1/query_range' : 'api/v1/query', { method: 'POST', body, headers, signal: ac.signal });
       const json = await res.json();
       state.result = { json, ms: performance.now() - t0, mode: state.mode, start: (now - span) * 1000, end: now * 1000, step, q };
       if (state.mode === 'instant' && state.tab === 'graph') state.tab = 'table';

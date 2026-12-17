@@ -1,5 +1,6 @@
 // Integration guide (how to point Grafana and other tools at the single URL) and gateway settings.
 import { $, $$, esc, icon, api, toast, copyText, unifiedUrl, setBusy, token } from '../lib.js';
+import { buildAiGuide } from '../ai-guide.js';
 
 export function mount(el, { store }) {
   const url = unifiedUrl();
@@ -14,6 +15,13 @@ export function mount(el, { store }) {
       <div style="display:grid;gap:24px">
         <section class="panel panel-pad" aria-labelledby="grafana-title" data-guide></section>
         <section class="panel panel-pad" aria-labelledby="routes-title" data-routes></section>
+        <section class="panel panel-pad" aria-labelledby="ai-title">
+          <div class="section-head"><h2 class="section-title" id="ai-title">給 AI 的查詢說明</h2></div>
+          <p class="section-note" style="margin-bottom:16px">複製後貼給 ChatGPT、Claude 等 AI 助理，它就知道統一入口的網址、有哪些端點，以及怎麼寫出正確的查詢。內容依目前的設定產生，不含端點的實際網址與密碼。</p>
+          <label class="switch" style="margin-bottom:16px"><input type="checkbox" data-ai-metrics checked><span class="switch-track"></span><span>附上指標名稱清單（最多 400 個）</span></label>
+          <div class="page-actions"><button class="btn btn-primary" type="button" data-ai-copy>${icon('copy')}複製說明</button></div>
+          <details class="ai-preview" data-ai-preview><summary>預覽內容</summary><div class="code-block"><pre data-ai-text></pre></div></details>
+        </section>
       </div>
       <div style="display:grid;gap:24px">
         <section class="panel panel-pad" aria-labelledby="merge-title">
@@ -117,7 +125,7 @@ datasources:
     setBusy(btn, true);
     $$('[data-err]', form).forEach((x) => { x.textContent = ''; });
     try {
-      settings = await api('/api/converge/settings', { method: 'PUT', body });
+      settings = await api('api/converge/settings', { method: 'PUT', body });
       toast('已儲存設定');
       dirty = false;
       await store.refresh();
@@ -129,13 +137,36 @@ datasources:
     }
   });
 
+  // AI brief: built from live settings and endpoints; metric names fetched on demand.
+  let metricNames = null;
+  const aiText = async () => {
+    const withMetrics = $('[data-ai-metrics]', el).checked;
+    if (withMetrics && !metricNames) {
+      metricNames = await fetch('api/v1/label/__name__/values').then((r) => r.json()).then((j) => j.data || []).catch(() => []);
+    }
+    const d = store.data;
+    return buildAiGuide({ url, settings: d.settings, endpoints: d.endpoints, metrics: withMetrics ? metricNames : null });
+  };
+  const refreshPreview = async () => {
+    const det = $('[data-ai-preview]', el);
+    if (det.open) $('[data-ai-text]', el).textContent = await aiText();
+  };
+  $('[data-ai-preview]', el).addEventListener('toggle', refreshPreview);
+  $('[data-ai-metrics]', el).addEventListener('change', refreshPreview);
+  $('[data-ai-copy]', el).addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    setBusy(btn, true);
+    try { await copyText(await aiText(), '已複製，可以貼給 AI 了'); }
+    finally { setBusy(btn, false); }
+  });
+
   el.addEventListener('click', (e) => {
     const c = e.target.closest('[data-copy-text]');
     if (c) copyText(c.dataset.copyText);
   });
 
   $('[data-export]', el).addEventListener('click', async () => {
-    const res = await fetch('/api/converge/export', { headers: token() ? { 'x-converge-token': token() } : {} });
+    const res = await fetch('api/converge/export', { headers: token() ? { 'x-converge-token': token() } : {} });
     if (!res.ok) return toast('匯出失敗', { type: 'error' });
     const blob = await res.blob();
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `converge-config-${new Date().toISOString().slice(0, 10)}.json` });
@@ -149,7 +180,7 @@ datasources:
     if (!file) return;
     try {
       const doc = JSON.parse(await file.text());
-      const r = await api('/api/converge/import', { method: 'POST', body: doc });
+      const r = await api('api/converge/import', { method: 'POST', body: doc });
       toast(`已匯入：新增 ${r.added} 個、更新 ${r.updated} 個端點`);
       store.refresh();
     } catch (err) {

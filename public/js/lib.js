@@ -5,7 +5,9 @@ export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 export const icon = (name, cls = '') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
-export const unifiedUrl = () => location.origin;
+// The console may live under a sub-path (e.g. https://host/converge/ behind nginx).
+// All requests use paths relative to the page, and the unified URL includes that sub-path.
+export const unifiedUrl = () => new URL('.', location.href).href.replace(/\/$/, '');
 
 // ── Formatting ───────────────────────────────────────────
 const nf = new Intl.NumberFormat('zh-TW');
@@ -63,7 +65,7 @@ export async function api(path, { method = 'GET', body, headers = {}, signal } =
   const text = await res.text();
   let json = null;
   try { json = text ? JSON.parse(text) : null; } catch { json = { error: text }; }
-  if (res.status === 401 && path.startsWith('/api/converge')) window.dispatchEvent(new CustomEvent('converge:unauthorized'));
+  if (res.status === 401 && path.startsWith('api/converge')) window.dispatchEvent(new CustomEvent('converge:unauthorized'));
   if (!res.ok) throw new ApiError(res.status, json);
   return json;
 }

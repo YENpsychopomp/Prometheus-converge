@@ -17,7 +17,7 @@ export const store = {
   subscribe(fn) { this.subs.add(fn); if (this.data) fn(this.data); return () => this.subs.delete(fn); },
   async refresh() {
     try {
-      this.data = await api('/api/converge/overview');
+      this.data = await api('api/converge/overview');
       this.error = null;
     } catch (err) {
       this.error = err;
@@ -128,7 +128,7 @@ window.addEventListener('converge:unauthorized', () => renderLogin('權杖不正
 
 async function boot() {
   let info;
-  try { info = await api('/api/converge/info'); }
+  try { info = await api('api/converge/info'); }
   catch { info = { authRequired: false, authorized: true }; }
   $('[data-version]').textContent = info.version ? `v${info.version}` : '';
   if (info.authRequired && !info.authorized) return renderLogin(localStorage.getItem('converge.token') ? '權杖不正確，請重新輸入。' : '');

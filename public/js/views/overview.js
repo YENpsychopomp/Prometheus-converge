@@ -11,7 +11,7 @@ export function mount(el, { store, navigate }) {
         <div>
           <p class="hero-kicker" id="hero-title" data-kicker>所有 Prometheus，一個網址</p>
           <button class="hero-url" type="button" data-copy title="複製網址">
-            <span class="hero-url-text"><span class="proto">${esc(proto)}://</span>${esc(rest)}</span>
+            <span class="hero-url-text"><span class="proto">${esc(proto)}://</span>${esc(rest).replace(/\//g, '<wbr>/')}</span>
             <span class="copy-mark">${icon('copy')}</span>
           </button>
         </div>
@@ -75,7 +75,7 @@ export function mount(el, { store, navigate }) {
     if (check) {
       e.stopPropagation();
       check.classList.add('is-busy');
-      try { await api(`/api/converge/endpoints/${check.dataset.check}/check`, { method: 'POST' }); await store.refresh(); toast('已重新檢查'); }
+      try { await api(`api/converge/endpoints/${check.dataset.check}/check`, { method: 'POST' }); await store.refresh(); toast('已重新檢查'); }
       catch (err) { toast(err.message, { type: 'error' }); }
       return;
     }

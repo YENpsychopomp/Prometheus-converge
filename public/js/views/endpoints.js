@@ -40,7 +40,7 @@ export function mount(el, { store, params, navigate }) {
     if (btn?.matches('[data-toggle]')) {
       const enabled = btn.checked;
       try {
-        await api(`/api/converge/endpoints/${ep.id}`, { method: 'PUT', body: { enabled } });
+        await api(`api/converge/endpoints/${ep.id}`, { method: 'PUT', body: { enabled } });
         toast(enabled ? `已啟用 ${ep.name}` : `已停用 ${ep.name}，查詢不會再送到它`);
         store.refresh();
       } catch (err) { btn.checked = !enabled; toast(err.message, { type: 'error' }); }
@@ -50,7 +50,7 @@ export function mount(el, { store, params, navigate }) {
     if (btn?.matches('[data-test]')) {
       setBusy(btn, true);
       try {
-        const r = await api('/api/converge/endpoints/test', { method: 'POST', body: { ...ep, health: undefined } });
+        const r = await api('api/converge/endpoints/test', { method: 'POST', body: { ...ep, health: undefined } });
         const fail = r.steps.find((s) => !s.ok);
         toast(r.ok ? `${ep.name} 連線正常` : `${ep.name}：${fail.label}失敗，${fail.detail}`, { type: r.ok ? 'ok' : 'error', timeout: r.ok ? 4000 : 9000 });
       } catch (err) { toast(err.message, { type: 'error' }); }
@@ -115,13 +115,13 @@ function table(eps, label) {
 
 async function remove(ep, store) {
   try {
-    await api(`/api/converge/endpoints/${ep.id}`, { method: 'DELETE' });
+    await api(`api/converge/endpoints/${ep.id}`, { method: 'DELETE' });
     store.refresh();
     toast(`已刪除 ${ep.name}`, {
       action: '復原',
       timeout: 8000,
       onAction: async () => {
-        try { await api(`/api/converge/endpoints/${ep.id}/restore`, { method: 'POST' }); toast(`已復原 ${ep.name}`); store.refresh(); }
+        try { await api(`api/converge/endpoints/${ep.id}/restore`, { method: 'POST' }); toast(`已復原 ${ep.name}`); store.refresh(); }
         catch (err) { toast(err.message, { type: 'error' }); }
       },
     });
@@ -307,7 +307,7 @@ function editor({ ep, store, onDone }) {
         setBusy(btn, true);
         out.innerHTML = `<div class="checks"><div class="checks-head"><span>正在測試 ${esc(body.url)}</span></div></div>`;
         try {
-          const r = await api('/api/converge/endpoints/test', { method: 'POST', body });
+          const r = await api('api/converge/endpoints/test', { method: 'POST', body });
           lastTest = r;
           out.innerHTML = checklist(r);
         } catch (err) {
@@ -324,8 +324,8 @@ function editor({ ep, store, onDone }) {
         setBusy(btn, true);
         try {
           const saved = isNew
-            ? await api('/api/converge/endpoints', { method: 'POST', body })
-            : await api(`/api/converge/endpoints/${ep.id}`, { method: 'PUT', body });
+            ? await api('api/converge/endpoints', { method: 'POST', body })
+            : await api(`api/converge/endpoints/${ep.id}`, { method: 'PUT', body });
           dirty = false;
           toast(isNew ? `已新增 ${saved.name}${lastTest?.ok ? '' : '，正在檢查連線'}` : `已儲存 ${saved.name}`);
           onDone();
