@@ -18,7 +18,8 @@ export function mount(el, { store }) {
         <section class="panel panel-pad" aria-labelledby="ai-title">
           <div class="section-head"><h2 class="section-title" id="ai-title">給 AI 的查詢說明</h2></div>
           <p class="section-note" style="margin-bottom:16px">複製後貼給 ChatGPT、Claude 等 AI 助理，它就知道統一入口的網址、有哪些端點，以及怎麼寫出正確的查詢。內容依目前的設定產生，不含端點的實際網址與密碼。</p>
-          <label class="switch" style="margin-bottom:16px"><input type="checkbox" data-ai-metrics checked><span class="switch-track"></span><span>附上指標名稱清單（最多 400 個）</span></label>
+          <label class="switch" style="margin-bottom:8px"><input type="checkbox" data-ai-metrics><span class="switch-track"></span><span>另外附上每個端點的完整指標名稱</span></label>
+          <p class="section-note" style="margin-bottom:16px" data-ai-status aria-live="polite">說明會列出每個端點有哪些類型的指標，並附上依現有指標產生的常用查詢。</p>
           <div class="page-actions"><button class="btn btn-primary" type="button" data-ai-copy>${icon('copy')}複製說明</button></div>
           <details class="ai-preview" data-ai-preview><summary>預覽內容</summary><div class="code-block"><pre data-ai-text></pre></div></details>
         </section>
@@ -138,14 +139,32 @@ datasources:
   });
 
   // AI brief: built from live settings and endpoints; metric names fetched on demand.
-  let metricNames = null;
+  let catalog = null;
+  let catalogAt = 0;
+  // Ask each endpoint for its own metric names, so the brief can say which endpoint has what.
+  const loadCatalog = async () => {
+    if (catalog && Date.now() - catalogAt < 60000) return catalog;
+    const eps = (store.data?.endpoints || []).filter((e) => e.enabled);
+    $('[data-ai-status]', el).textContent = `正在讀取 ${eps.length} 個端點的指標…`;
+    const entries = await Promise.all(eps.map(async (e) => {
+      try {
+        const r = await fetch(`api/v1/label/__name__/values?converge_endpoints=${encodeURIComponent(e.name)}`, { headers: { 'x-converge-trace': '1' } });
+        const j = await r.json();
+        const t = j.converge?.trace?.[0];
+        if (!t?.ok) return [e.name, { ok: false, error: t?.error || j.error || '沒有回應', names: [] }];
+        return [e.name, { ok: true, names: j.data || [] }];
+      } catch (err) {
+        return [e.name, { ok: false, error: err.message, names: [] }];
+      }
+    }));
+    catalog = Object.fromEntries(entries);
+    catalogAt = Date.now();
+    $('[data-ai-status]', el).textContent = '已讀取：' + entries.map(([n, c]) => (c.ok ? `${n} ${c.names.length} 個指標` : `${n} 讀取失敗`)).join('、');
+    return catalog;
+  };
   const aiText = async () => {
-    const withMetrics = $('[data-ai-metrics]', el).checked;
-    if (withMetrics && !metricNames) {
-      metricNames = await fetch('api/v1/label/__name__/values').then((r) => r.json()).then((j) => j.data || []).catch(() => []);
-    }
     const d = store.data;
-    return buildAiGuide({ url, settings: d.settings, endpoints: d.endpoints, metrics: withMetrics ? metricNames : null });
+    return buildAiGuide({ url, settings: d.settings, endpoints: d.endpoints, catalog: await loadCatalog(), includeNames: $('[data-ai-metrics]', el).checked });
   };
   const refreshPreview = async () => {
     const det = $('[data-ai-preview]', el);
